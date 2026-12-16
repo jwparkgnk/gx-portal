@@ -103,6 +103,20 @@ window.addEventListener('popstate', function () { loadFrame(portalUrlFrom(locati
     box.hidden = true;
     try { localStorage.setItem(KEY, String(Date.now() + 30 * 864e5)); } catch (err) {}
   });
+  // 카카오톡 등 앱 안의 브라우저는 설치 기능이 없음 → 크롬·사파리로 열도록 안내
+  const ua = navigator.userAgent;
+  if (!isApp && !hidden() && /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp|; wv\)/i.test(ua)) {
+    const kakao = /KAKAOTALK/i.test(ua), iosIn = /iPhone|iPad|iPod/.test(ua);
+    document.querySelector('#install b').textContent = '앱 설치는 ' + (iosIn ? '사파리' : '크롬') + '에서 할 수 있어요';
+    document.getElementById('installText').textContent = kakao ? '카카오톡 안에서는 설치가 안 돼요. 아래 버튼으로 ' + (iosIn ? '사파리' : '크롬') + '에서 열어 주세요.'
+      : '오른쪽 위 메뉴(⋮ 또는 ···)에서 "다른 브라우저로 열기"를 눌러 주세요.';
+    if (kakao) {
+      go.textContent = iosIn ? '사파리로 열기' : '크롬으로 열기';
+      go.onclick = function (ev) { ev.stopImmediatePropagation(); location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href); };
+    } else go.style.display = 'none';
+    box.hidden = false;
+    return;
+  }
   // 아이폰·아이패드는 설치 버튼을 만들 수 없어서 방법만 알려줌
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (ios && !isApp && !hidden()) {

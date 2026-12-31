@@ -72,6 +72,16 @@ frame.src = portalUrlFrom(location.search);
 // 포털 안에서 메뉴를 누르면(embednav가 알려줌) 이 화면 안에서 페이지를 바꿉니다.
 window.addEventListener('message', function (e) {
   const fromGoogle = /\.googleusercontent\.com$/.test(new URL(e.origin).hostname) || e.origin === 'https://script.google.com';
+  // CK센터 입고 확인의 'SCM 사내거래 입력' → 이 PC 의 CK 입고 SCM 도우미 링크만 엶 (ckscm://recv/내용). 2.5초 안에 창이 흐려지면(열기 창 · 프로그램) 켜진 것으로 봄
+  if (fromGoogle && e.data && e.data.type === 'gx-ckscm') {
+    if (typeof e.data.url !== 'string' || !/^ckscm:\/\/recv\/[A-Za-z0-9_-]{10,60000}$/.test(e.data.url)) return;
+    let blurred = false; const onBlur = function () { blurred = true; };
+    window.addEventListener('blur', onBlur);
+    location.href = e.data.url;
+    const src = e.source, org = e.origin;
+    setTimeout(function () { window.removeEventListener('blur', onBlur); try { src.postMessage({ type: 'gx-ckscm-r', opened: blurred || document.hidden }, org); } catch (err) {} }, 2500);
+    return;
+  }
   if (!fromGoogle || !e.data || e.data.type !== 'gx-nav' || typeof e.data.url !== 'string') return;
   let next;
   try { next = new URL(e.data.url); } catch (err) { return; }
